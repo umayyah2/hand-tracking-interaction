@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hand Control | 3D Gesture Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            overflow: hidden;
+            background: #d1b193;
+        }
+
+        /* Main container */
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* Floating panel - left side */
+        #info-panel {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            z-index: 100;
+            background: #41362f;
+            border: 1px solid #5a4c43;
+            border-radius: 16px;
+            padding: 24px;
+            color: #e0d6d0;
+            width: 300px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        h2 {
+            font-size: 24px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            color: #ffffff;
+            letter-spacing: 0.5px;
+        }
+
+        .subtitle {
+            color: #b0a69e;
+            font-size: 13px;
+            margin-bottom: 24px;
+            font-weight: 300;
+            letter-spacing: 0.3px;
+        }
+
+        /* Connection section */
+        .connection-card {
+            background: #4a3f38;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 24px;
+            border: 1px solid #5f5248;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .status-label {
+            color: #b0a69e;
+            font-size: 14px;
+        }
+
+        #status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: #5a4c43;
+            color: #e0d6d0;
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        #status.connected {
+            background: #5f7b6e;
+            color: #ffffff;
+        }
+
+        /* Connect button */
+        #connect-btn {
+            width: 100%;
+            background: #5f5248;
+            border: 1px solid #7a6a5f;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        #connect-btn:hover {
+            background: #6e6054;
+        }
+
+        #connect-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Gesture section */
+        .gesture-section {
+            margin: 24px 0;
+        }
+
+        .section-title {
+            color: #b0a69e;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .gesture-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .gesture-card {
+            background: #4a3f38;
+            border-radius: 10px;
+            padding: 12px 4px;
+            text-align: center;
+            border: 1px solid #5f5248;
+        }
+
+        .gesture-name {
+            color: #b0a69e;
+            font-size: 11px;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .gesture-value {
+            font-size: 15px;
+            font-weight: 600;
+            color: #e0d6d0;
+        }
+
+        .gesture-value.active {
+            color: #a8c9b7;
+        }
+
+        /* Control section */
+        .control-section {
+            background: #4a3f38;
+            border-radius: 12px;
+            padding: 16px;
+            margin: 20px 0;
+            border: 1px solid #5f5248;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            color: #b0a69e;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        #slider-value {
+            color: #e0d6d0;
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        /* Custom slider */
+        #slider {
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: #5f5248;
+            -webkit-appearance: none;
+            appearance: none;
+            outline: none;
+        }
+
+        #slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #e0d6d0;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid #7a6a5f;
+        }
+
+        #slider::-webkit-slider-thumb:hover {
+            background: #ffffff;
+        }
+
+        /* Swipe hint */
+        .swipe-hint {
+            text-align: center;
+            color: #b0a69e;
+            font-size: 12px;
+            border-top: 1px solid #5a4c43;
+            padding-top: 16px;
+            margin-top: 8px;
+        }
+
+        /* Camera container */
+        #camera-container {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            z-index: 100;
+            background: #41362f;
+            border: 1px solid #5a4c43;
+            border-radius: 16px;
+            padding: 16px;
+            width: 280px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .camera-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            color: #b0a69e;
+            font-size: 13px;
+        }
+
+        .live-badge {
+            background: #5f5248;
+            color: #e0d6d0;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        #camera-feed {
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid #5a4c43;
+            background: #2a221e;
+        }
+
+        /* Instructions Button - NO EMOJI */
+        #instructions-button {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            z-index: 200;
+            background: #41362f;
+            border: 1px solid #5a4c43;
+            border-radius: 40px;
+            padding: 12px 24px;
+            color: #e0d6d0;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        #instructions-button:hover {
+            background: #5a4c43;
+            transform: translateY(-2px);
+        }
+
+        /* Instructions Modal */
+        .instructions-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            background: #41362f;
+            border: 2px solid #7a6a5f;
+            border-radius: 24px;
+            padding: 30px;
+            width: 400px;
+            max-width: 90vw;
+            color: #e0d6d0;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            display: none;
+        }
+
+        .instructions-modal.show {
+            display: block;
+            animation: popIn 0.3s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #5a4c43;
+        }
+
+        .modal-header h3 {
+            font-size: 20px;
+            color: #ffffff;
+            font-weight: 500;
+        }
+
+        .close-button {
+            background: #5a4c43;
+            border: none;
+            color: #e0d6d0;
+            font-size: 20px;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .close-button:hover {
+            background: #7a6a5f;
+            color: #ffffff;
+        }
+
+        .instruction-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: #4a3f38;
+            border-radius: 12px;
+            border: 1px solid #5f5248;
+        }
+
+        .instruction-gesture {
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .instruction-gesture img {
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .instruction-text {
+            flex: 1;
+        }
+
+        .instruction-text h4 {
+            color: #ffffff;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .instruction-text p {
+            color: #b0a69e;
+            font-size: 13px;
+        }
+
+        .instruction-note {
+            margin-top: 20px;
+            padding: 15px;
+            background: #5a4c43;
+            border-radius: 12px;
+            font-size: 13px;
+            color: #e0d6d0;
+            text-align: center;
+            border: 1px dashed #7a6a5f;
+        }
+
+        /* Watermark with StretchPro font */
+        @font-face {
+            font-family: 'StretchPro';
+            src: url('stretchpro.ttf') format('truetype');
+        }
+
+        #watermark {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            z-index: 100;
+            font-family: 'StretchPro', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 24px;
+            color: #41362f;
+            opacity: 0.5;
+            letter-spacing: 2px;
+            pointer-events: none;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            transition: opacity 0.3s ease;
+        }
+
+        #watermark:hover {
+            opacity: 0.8;
+        }
+
+        /* Modal overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .modal-overlay.show {
+            display: block;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            #info-panel {
+                width: 260px;
+                padding: 20px;
+            }
+            
+            #camera-container {
+                width: 220px;
+            }
+            
+            #instructions-button {
+                padding: 8px 16px;
+                font-size: 12px;
+            }
+            
+            #watermark {
+                font-size: 18px;
+                bottom: 20px;
+                left: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <!-- Control Panel -->
+    <div id="info-panel">
+        <h2>HAND CONTROL</h2>
+        <div class="subtitle">3D gesture interface</div>
+        
+        <!-- Connection -->
+        <div class="connection-card">
+            <div class="status-row">
+                <span class="status-label">Status</span>
+                <span id="status">Disconnected</span>
+            </div>
+            <button id="connect-btn" onclick="connect()">CONNECT</button>
+        </div>
+
+        <!-- Gestures -->
+        <div class="gesture-section">
+            <div class="section-title">GESTURES</div>
+            <div class="gesture-grid">
+                <div class="gesture-card">
+                    <div class="gesture-name">PINCH</div>
+                    <div id="pinch" class="gesture-value">No</div>
+                </div>
+                <div class="gesture-card">
+                    <div class="gesture-name">POINT</div>
+                    <div id="pointing" class="gesture-value">No</div>
+                </div>
+                <div class="gesture-card">
+                    <div class="gesture-name">OPEN</div>
+                    <div id="openhand" class="gesture-value">No</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Size Control -->
+        <div class="control-section">
+            <div class="slider-label">
+                <span>Size</span>
+                <span id="slider-value">50</span>
+            </div>
+            <input type="range" id="slider" min="0" max="100" value="50" readonly>
+        </div>
+    </div>
+
+    <!-- Camera Feed -->
+    <div id="camera-container">
+        <div class="camera-header">
+            <span>Camera</span>
+            <span class="live-badge">LIVE</span>
+        </div>
+        <img id="camera-feed" alt="">
+    </div>
+
+    <!-- Instructions Button -->
+    <div id="instructions-button" onclick="toggleInstructions()">
+        HOW TO USE
+    </div>
+
+    <!-- Modal Overlay -->
+    <div id="modal-overlay" class="modal-overlay" onclick="toggleInstructions()"></div>
+
+    <!-- Instructions Modal -->
+    <div id="instructions-modal" class="instructions-modal">
+        <div class="modal-header">
+            <h3>HOW TO USE</h3>
+            <button class="close-button" onclick="toggleInstructions()">x</button>
+        </div>
+        
+        <div class="instruction-item">
+            <div class="instruction-gesture">
+                <img src="images/fist.png" alt="Fist">
+            </div>
+            <div class="instruction-text">
+                <h4>Fist</h4>
+                <p>Hold to lock a Cube shape</p>
+            </div>
+        </div>
+        
+        <div class="instruction-item">
+            <div class="instruction-gesture">
+                <img src="images/peace.png" alt="Peace">
+            </div>
+            <div class="instruction-text">
+                <h4>Peace Sign</h4>
+                <p>Hold to lock a Sphere shape</p>
+            </div>
+        </div>
+        
+        <div class="instruction-item">
+            <div class="instruction-gesture">
+                <img src="images/open-hand.png" alt="Open Hand">
+            </div>
+            <div class="instruction-text">
+                <h4>Open Hand</h4>
+                <p>Hold to lock a Torus (donut) shape</p>
+            </div>
+        </div>
+        
+        <div class="instruction-item">
+            <div class="instruction-gesture">
+                <img src="images/pinch.png" alt="Pinch">
+            </div>
+            <div class="instruction-text">
+                <h4>Pinch</h4>
+                <p>Move fingers apart to change size</p>
+            </div>
+        </div>
+        
+        <div class="instruction-item">
+            <div class="instruction-gesture">
+                <img src="images/swipe.png" alt="Swipe">
+            </div>
+            <div class="instruction-text">
+                <h4>Swipe</h4>
+                <p>Move hand left/right to rotate</p>
+            </div>
+        </div>
+        
+        <div class="instruction-note">
+            <strong>Tip:</strong> Hold each gesture for a moment to lock the shape. Colors change with different finger counts!
+        </div>
+    </div>
+
+    <!-- Watermark with your name -->
+    <div id="watermark">filmof:myhope</div>
+
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="js/main.js"></script>
+    
+    <script>
+        function toggleInstructions() {
+            const modal = document.getElementById('instructions-modal');
+            const overlay = document.getElementById('modal-overlay');
+            modal.classList.toggle('show');
+            overlay.classList.toggle('show');
+        }
+    </script>
+</body>
+</html>
